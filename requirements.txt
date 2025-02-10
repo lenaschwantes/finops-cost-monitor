@@ -1,0 +1,8 @@
+boto3
+pandas
+psycopg2-binary
+fastapi
+uvicorn
+dbt-postgres
+great-expectations
+apache-airflow
