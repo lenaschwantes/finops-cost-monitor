@@ -1,27 +1,29 @@
 """
-trying to set up great expectations for data quality checks
-docs are kind of confusing, v3 api is different from all the tutorials
+ok so great_expectations v3 sql datasource works differently
+got it working but it requires a full GX project structure with great_expectations.yml
+which is a lot of overhead for what i need here
+
+switching to soda-core, much simpler for postgres checks
 """
-import great_expectations as gx
 
-# TODO: figure out the v3 context API
-# context = gx.DataContext()  # this was v2
+# keeping this file as reference for the gx approach
+# the working v3 snippet was:
+#
+# context = gx.get_context()
+# ds = context.sources.add_or_update_sql(
+#     name="pg",
+#     connection_string="postgresql+psycopg2://finops:finops@localhost/finops_db"
+# )
+# asset = ds.add_table_asset(name="raw_billing", table_name="raw_billing")
+# batch = asset.build_batch_request()
+# suite = context.add_or_update_expectation_suite("billing_suite")
+# validator = context.get_validator(batch_request=batch, expectation_suite=suite)
+# validator.expect_column_values_to_not_be_null("date")
+# ... etc
+# results = validator.validate()
+#
+# problem: need to run `great_expectations init` and manage a whole project folder
+# for a pipeline that just needs 5 basic checks - overkill
 
-# v3 apparently needs this?
-context = gx.get_context()
-
-# ok so now i need a datasource... 
-# spent 30min reading docs
-# the pandas datasource setup changed completely
-
-datasource = context.sources.add_pandas("billing_source")
-
-# i think this is right?
-# asset = datasource.add_csv_asset("billing_csv", filepath_or_buffer="...")
-
-# honestly not sure this is the right approach for postgres data
-# might need the sql datasource instead
-# leaving this for tomorrow
-
-print("gx version:", gx.__version__)
-print("context type:", type(context))
+# soda-core is way cleaner for this use case
+# pip install soda-core-postgres
