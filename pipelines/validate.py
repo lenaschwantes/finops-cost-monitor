@@ -1,29 +1,56 @@
 """
-ok so great_expectations v3 sql datasource works differently
-got it working but it requires a full GX project structure with great_expectations.yml
-which is a lot of overhead for what i need here
+data quality checks with soda-core
+much simpler than gx for this use case
+"""
+from soda.scan import Scan
 
-switching to soda-core, much simpler for postgres checks
+
+CHECKS = """
+checks for raw_billing:
+  - row_count > 0
+  - missing_count(date) = 0
+  - missing_count(service) = 0
+  - missing_count(cost_usd) = 0
+  - min(cost_usd) >= 0
+  - invalid_count(service) = 0:
+      valid values: [EC2, S3, RDS, Lambda, EKS, ElastiCache]
 """
 
-# keeping this file as reference for the gx approach
-# the working v3 snippet was:
-#
-# context = gx.get_context()
-# ds = context.sources.add_or_update_sql(
-#     name="pg",
-#     connection_string="postgresql+psycopg2://finops:finops@localhost/finops_db"
-# )
-# asset = ds.add_table_asset(name="raw_billing", table_name="raw_billing")
-# batch = asset.build_batch_request()
-# suite = context.add_or_update_expectation_suite("billing_suite")
-# validator = context.get_validator(batch_request=batch, expectation_suite=suite)
-# validator.expect_column_values_to_not_be_null("date")
-# ... etc
-# results = validator.validate()
-#
-# problem: need to run `great_expectations init` and manage a whole project folder
-# for a pipeline that just needs 5 basic checks - overkill
 
-# soda-core is way cleaner for this use case
-# pip install soda-core-postgres
+def run_checks() -> bool:
+    scan = Scan()
+    scan.set_data_source_name("finops_pg")
+    scan.add_configuration_yaml_str("""
+        data_sources:
+          finops_pg:
+            type: postgres
+            host: localhost
+            port: 5432
+            username: finops
+            password: finops
+            database: finops_db
+            schema: public
+    """)
+    scan.add_sodacl_yaml_str(CHECKS)
+    scan.execute()
+
+    if scan.get_error_logs():
+        for log in scan.get_error_logs():
+            print("ERROR:", log)
+        return False
+
+    results = scan.get_scan_results()
+    failed = [c for c in results.get("checks", []) if c.get("outcome") == "fail"]
+    if failed:
+        print(f"{len(failed)} checks failed:")
+        for c in failed:
+            print(" -", c)
+        return False
+
+    print("all checks passed")
+    return True
+
+
+if __name__ == "__main__":
+    ok = run_checks()
+    exit(0 if ok else 1)
