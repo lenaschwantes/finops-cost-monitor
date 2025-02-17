@@ -1,0 +1,17 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: billing_records
+        description: "raw billing data loaded by dlt from s3"
+        columns:
+          - name: date
+            tests: [not_null]
+          - name: service
+            tests: [not_null]
+          - name: team
+            tests: [not_null]
+          - name: cost_usd
+            tests: [not_null]
