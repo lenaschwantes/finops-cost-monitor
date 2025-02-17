@@ -1,0 +1,12 @@
+finops:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: localhost
+      port: 5432
+      user: finops
+      password: finops
+      dbname: finops_db
+      schema: finops
+      threads: 4

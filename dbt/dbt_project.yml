@@ -1,0 +1,14 @@
+name: finops
+version: '1.0.0'
+config-version: 2
+profile: finops
+
+model-paths: ["models"]
+test-paths: ["tests"]
+
+models:
+  finops:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
