@@ -1,4 +1,6 @@
 -- z-score anomaly detection per service+team
+-- fix: nullif on stddev to avoid division by zero when service is new
+--      (happened in airflow run on 02-19, new EKS service had < 7d history)
 with base as (
     select
         billing_date,
@@ -30,11 +32,16 @@ select
     cost_usd,
     baseline_avg,
     baseline_stddev,
-    -- BUG HERE: will divide by zero when baseline_stddev = 0
-    (cost_usd - baseline_avg) / baseline_stddev as z_score,
     case
-        when abs((cost_usd - baseline_avg) / baseline_stddev) > 2.5
-        then true else false
-    end as is_anomaly
+        when nullif(baseline_stddev, 0) is not null
+        then (cost_usd - baseline_avg) / baseline_stddev
+        else null
+    end                                                       as z_score,
+    case
+        when nullif(baseline_stddev, 0) is not null
+         and abs((cost_usd - baseline_avg) / baseline_stddev) > 2.5
+        then true
+        else false
+    end                                                       as is_anomaly
 from stats
 where baseline_avg is not null
