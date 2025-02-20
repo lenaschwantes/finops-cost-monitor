@@ -5,6 +5,7 @@ services:
       - "4566:4566"
     environment:
       - SERVICES=s3
+      - AWS_DEFAULT_REGION=us-east-1
 
   postgres:
     image: postgres:15
@@ -13,25 +14,34 @@ services:
     environment:
       POSTGRES_USER: finops
       POSTGRES_PASSWORD: finops
-      # forgot POSTGRES_DB here, will default to 'finops' which breaks the connection string
+      POSTGRES_DB: finops_db
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finops -d finops_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   airflow:
     image: apache/airflow:2.8.0
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     ports:
       - "8080:8080"
     environment:
       - AIRFLOW__CORE__EXECUTOR=LocalExecutor
       - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://finops:finops@postgres/finops_db
+      - AIRFLOW__CORE__LOAD_EXAMPLES=false
       - _AIRFLOW_DB_MIGRATE=true
       - _AIRFLOW_WWW_USER_CREATE=true
       - _AIRFLOW_WWW_USER_USERNAME=airflow
       - _AIRFLOW_WWW_USER_PASSWORD=airflow
     volumes:
       - ./dags:/opt/airflow/dags
+      - ./dbt:/opt/airflow/dbt
+      - ./pipelines:/opt/airflow/pipelines
     command: standalone
 
 volumes:
