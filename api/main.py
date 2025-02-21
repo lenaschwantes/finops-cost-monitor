@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 from datetime import date
@@ -7,8 +8,10 @@ import psycopg2.extras
 
 app = FastAPI(title="finops-cost-monitor", version="0.1.0")
 
-# TODO: move to env var
-PG_DSN = "postgresql://finops:finops@localhost:5432/finops_db"
+PG_DSN = os.getenv(
+    "DATABASE_URL",
+    "postgresql://finops:finops@localhost:5432/finops_db",
+)
 
 
 class AnomalyOut(BaseModel):
@@ -66,4 +69,10 @@ def get_anomalies(
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    try:
+        with _conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute("select 1")
+        return {"status": "ok", "db": "reachable"}
+    except Exception as e:
+        return {"status": "degraded", "db": str(e)}
