@@ -1,8 +1,25 @@
-boto3
-pandas
-psycopg2-binary
-fastapi
-uvicorn
-dbt-postgres
-great-expectations
-apache-airflow
+# ingestion
+dlt[postgres]>=0.4.0
+boto3>=1.34.0
+
+# transformation
+dbt-postgres>=1.7.0
+
+# data quality
+soda-core-postgres>=3.0.0
+
+# orchestration
+apache-airflow>=2.8.0
+
+# api
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+psycopg2-binary>=2.9.9
+pydantic>=2.0.0
+
+# utils
+pandas>=2.2.0
+
+# tests
+pytest>=8.0.0
+httpx>=0.27.0
