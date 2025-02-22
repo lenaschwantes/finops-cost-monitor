@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: finops
+          POSTGRES_PASSWORD: finops
+          POSTGRES_DB: finops_db
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+      localstack:
+        image: localstack/localstack:latest
+        ports: ["4566:4566"]
+        env:
+          SERVICES: s3
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh && echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+
+      - name: install deps
+        run: uv pip install -r requirements.txt --system
+
+      - name: seed localstack
+        run: python infra/localstack/seed_billing.py
+
+      - name: run ingestion
+        run: python pipelines/ingest_billing.py
+
+      - name: dbt compile
+        run: cd dbt && dbt compile --profiles-dir .
+
+      - name: pytest
+        run: pytest tests/ -v
+        env:
+          DATABASE_URL: postgresql://finops:finops@localhost:5432/finops_db
